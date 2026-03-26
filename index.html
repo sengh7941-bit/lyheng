@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LUMEX — Smart Lighting, Reimagined</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fraunces:ital,wght@0,300;0,600;1,300;1,600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    html { scroll-behavior:smooth; font-size:18px; }
+
+    :root {
+      --bg:      #f8f6f2;
+      --bg2:     #ffffff;
+      --ink:     #1a1916;
+      --ink2:    #4a4845;
+      --ink3:    #9a9590;
+      --accent:  #c9832a;
+      --accent2: #f0a94a;
+      --border:  #e4e0d8;
+      --surface: #f0ece4;
+      --font:    'Inter', sans-serif;
+      --serif:   'Fraunces', serif;
+      --max:     1160px;
+      --r:       12px;
+      --nav-bg:  rgba(248,246,242,0.93);
+    }
+
+    /* ── NIGHT MODE ── */
+    html.night {
+      --bg:      #0e0d0b;
+      --bg2:     #141310;
+      --ink:     #f0ede6;
+      --ink2:    #a09c95;
+      --ink3:    #5a5650;
+      --accent:  #e8a63c;
+      --accent2: #f0c060;
+      --border:  #2a2724;
+      --surface: #181612;
+      --nav-bg:  rgba(14,13,11,0.93);
+    }
+
+    /* ── NIGHT MODE OVERRIDES — fix every hardcoded colour ── */
+
+    /* Stats bar: background is var(--ink) which flips to light in night — lock it dark */
+    html.night .stats-bar { background: #111009; }
+    html.night .stat-label { color: rgba(255,255,255,.5); }
+
+    /* .tag badge background uses a hardcoded rgba — night needs a lighter tint */
+    html.night .tag { background: rgba(232,166,60,.15); color: var(--accent); }
+
+    /* Step visual: hardcoded #fff start in gradient becomes invisible on dark */
+    html.night .step-visual { background: linear-gradient(135deg, #1e1c18 0%, var(--bg) 100%); }
+
+    /* Specs aside: uses var(--ink) bg which in night = light cream — force dark */
+    html.night .specs-aside { background: #1a1815; }
+    html.night .specs-aside h3 { color: #f0ede6; }
+    html.night .specs-aside p { color: rgba(255,255,255,.55); }
+    html.night .compat-pill { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.14); color: rgba(255,255,255,.72); }
+
+    /* Pricing featured card: var(--ink) bg flips light — force dark */
+    html.night .price-card.featured { background: #1a1815; border-color: #2a2724; }
+    html.night .price-card.featured .price-tier { color: rgba(255,255,255,.45); }
+    html.night .price-card.featured .price-amt { color: #f0ede6; }
+    html.night .price-card.featured .price-period { color: rgba(255,255,255,.4); }
+    html.night .price-card.featured .price-features li { color: rgba(255,255,255,.75); }
+    html.night .price-card.featured .price-divider { border-color: rgba(255,255,255,.1); }
+
+    /* CTA banner: uses var(--ink) — force dark in night */
+    html.night #cta-section { background: #0c0b09; }
+    html.night .cta-h2 { color: #f0ede6; }
+    html.night .cta-sub { color: rgba(255,255,255,.5); }
+    html.night .cta-footnote { color: rgba(255,255,255,.3); }
+    html.night .btn-cta-light { border-color: rgba(255,255,255,.2); color: rgba(255,255,255,.75); }
+
+    /* Footer: hardcoded #0f0e0c bg is fine, but text colours need a nudge */
+    html.night footer { background: #080706; }
+    html.night .footer-brand-desc { color: rgba(255,255,255,.4); }
+    html.night .footer-col-title { color: rgba(255,255,255,.4); }
+    html.night .footer-col a { color: rgba(255,255,255,.55); }
+    html.night .footer-copy { color: rgba(255,255,255,.3); }
+    html.night .footer-legal a { color: rgba(255,255,255,.3); }
+
+    /* Toast: white bg with dark text — fine in day, needs flip for night */
+    html.night #toast { background: #1e1c18; color: #f0ede6; border-color: #3a3530; }
+
+    /* Smooth theme transition on everything except scroll-reveal */
+    body, nav, section, footer, div, a, button, table, td, tr, ul, li, p, h1, h2, h3, span {
+      transition: background-color 0.45s ease, color 0.45s ease, border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+    /* Don't interfere with reveal animations */
+    .reveal { transition: opacity 0.65s ease, transform 0.65s ease !important; }
+
+    body { background:var(--bg); color:var(--ink); font-family:var(--font); line-height:1.6; }
+
+    /* ── TOGGLE BUTTON ── */
+    .theme-toggle {
+      width: 52px; height: 28px; border-radius: 100px;
+      background: var(--surface); border: 1.5px solid var(--border);
+      position: relative; cursor: pointer; flex-shrink: 0;
+      transition: background 0.35s, border-color 0.35s;
+      outline: none;
+    }
+    html.night .theme-toggle { background: #2a2724; border-color: #3a3530; }
+    .toggle-knob {
+      position: absolute; top: 3px; left: 3px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; line-height: 1;
+      transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1), background 0.3s;
+    }
+    html.night .toggle-knob { transform: translateX(24px); background: #2a2418; }
+    .toggle-icon-day  { display:block; }
+    .toggle-icon-night{ display:none;  }
+    html.night .toggle-icon-day  { display:none;  }
+    html.night .toggle-icon-night{ display:block; }
+
+    .container { max-width:var(--max); margin:0 auto; padding:0 48px; }
+    .tag {
+      display:inline-block; font-size:0.72rem; font-weight:600; letter-spacing:0.12em;
+      text-transform:uppercase; color:var(--accent); background:rgba(201,131,42,0.1);
+      padding:5px 14px; border-radius:100px;
+    }
+    .reveal { opacity:0; transform:translateY(24px); transition:opacity 0.65s ease, transform 0.65s ease; }
+    .reveal.visible { opacity:1; transform:none; }
+    .d1{transition-delay:.08s} .d2{transition-delay:.16s} .d3{transition-delay:.24s} .d4{transition-delay:.32s}
+
+    /* NAV */
+    nav {
+      position:sticky; top:0; z-index:100;
+      background:var(--nav-bg); backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border);
+    }
+    .nav-inner { display:flex; align-items:center; justify-content:space-between; height:68px; }
+    .nav-logo { font-family:var(--serif); font-size:1.5rem; font-weight:600; color:var(--ink); }
+    .nav-logo span { color:var(--accent); }
+    .nav-links { display:flex; gap:36px; list-style:none; }
+    .nav-links a { font-size:0.88rem; font-weight:500; color:var(--ink2); text-decoration:none; transition:color .2s; }
+    .nav-links a:hover { color:var(--ink); }
+    .nav-right { display:flex; gap:12px; }
+    .btn-sm-out {
+      font-size:.88rem; font-weight:600; padding:10px 22px; border-radius:var(--r);
+      border:1.5px solid var(--border); background:transparent; color:var(--ink2);
+      cursor:pointer; transition:border-color .2s,color .2s;
+    }
+    .btn-sm-out:hover { border-color:var(--ink); color:var(--ink); }
+    .btn-sm-fill {
+      font-size:.88rem; font-weight:600; padding:10px 24px; border-radius:var(--r);
+      border:none; background:var(--accent); color:#fff; cursor:pointer;
+      transition:background .2s,transform .15s;
+    }
+    .btn-sm-fill:hover { background:#b37220; transform:translateY(-1px); }
+
+    /* HERO */
+    #hero {
+      padding:100px 0 80px;
+      background:linear-gradient(160deg,#fff 0%,var(--bg) 100%);
+      border-bottom:1px solid var(--border);
+    }
+    html.night #hero {
+      background:linear-gradient(160deg,#181512 0%,var(--bg) 100%);
+    }
+    .hero-inner { display:grid; grid-template-columns:1fr 1fr; gap:72px; align-items:center; }
+    .hero-badge { margin-bottom:24px; }
+    .hero-h1 {
+      font-family:var(--serif); font-size:clamp(2.6rem,4.5vw,3.8rem);
+      font-weight:600; line-height:1.13; letter-spacing:-0.02em; color:var(--ink);
+      margin-bottom:24px;
+    }
+    .hero-h1 em { font-style:italic; color:var(--accent); }
+    .hero-p { font-size:1.1rem; color:var(--ink2); line-height:1.78; max-width:480px; margin-bottom:36px; font-weight:300; }
+    .hero-actions { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-bottom:48px; }
+    .btn-hero {
+      font-size:1rem; font-weight:600; padding:16px 36px; border-radius:var(--r);
+      border:none; background:var(--accent); color:#fff; cursor:pointer;
+      transition:background .2s,transform .15s,box-shadow .2s;
+    }
+    .btn-hero:hover { background:#b37220; transform:translateY(-2px); box-shadow:0 8px 28px rgba(201,131,42,.28); }
+    .btn-hero-ghost {
+      font-size:1rem; font-weight:500; padding:16px 28px; border-radius:var(--r);
+      border:1.5px solid var(--border); background:transparent; color:var(--ink2);
+      cursor:pointer; transition:border-color .2s,color .2s;
+    }
+    .btn-hero-ghost:hover { border-color:var(--ink); color:var(--ink); }
+    .hero-trust { display:flex; gap:28px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:28px; }
+    .trust-item { display:flex; align-items:center; gap:10px; font-size:.9rem; color:var(--ink2); font-weight:500; }
+    .trust-icon { font-size:1.1rem; }
+
+    .hero-visual {
+      background:linear-gradient(135deg,#1a1612 0%,#2d2418 100%);
+      border-radius:24px; overflow:hidden; aspect-ratio:1/1;
+      position:relative; display:flex; align-items:center; justify-content:center;
+      box-shadow:0 32px 80px rgba(0,0,0,.18);
+    }
+    .hero-visual-glow {
+      position:absolute; inset:0;
+      background:radial-gradient(ellipse 70% 50% at 50% 60%,rgba(201,131,42,.35) 0%,transparent 70%);
+      pointer-events:none;
+    }
+    .bulb-svg { position:relative; z-index:1; }
+    .hero-pill {
+      position:absolute; bottom:28px; left:28px;
+      background:rgba(255,255,255,.1); backdrop-filter:blur(12px);
+      border:1px solid rgba(255,255,255,.15);
+      padding:14px 20px; border-radius:var(--r); color:#fff;
+    }
+    .pill-label { font-size:.72rem; color:rgba(255,255,255,.5); font-weight:500; letter-spacing:.08em; text-transform:uppercase; }
+    .pill-value { font-size:1.2rem; font-weight:700; margin-top:2px; }
+    .hero-pill2 {
+      position:absolute; top:28px; right:28px;
+      background:var(--accent); padding:10px 18px; border-radius:100px;
+      color:#fff; font-size:.82rem; font-weight:700;
+    }
+
+    /* STATS BAR */
+    .stats-bar { background:var(--ink); padding:44px 0; }
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); text-align:center; }
+    .stat-item { padding:0 24px; border-right:1px solid rgba(255,255,255,.1); }
+    .stat-item:last-child { border-right:none; }
+    .stat-num { font-family:var(--serif); font-size:2.5rem; font-weight:600; color:var(--accent2); line-height:1; margin-bottom:8px; }
+    .stat-label { font-size:.9rem; color:rgba(255,255,255,.45); font-weight:400; }
+
+    /* SECTION SHELL */
+    section { padding:100px 0; }
+    .section-header { margin-bottom:64px; }
+    .section-header .tag { margin-bottom:16px; }
+    .section-h2 {
+      font-family:var(--serif); font-size:clamp(2rem,3.2vw,2.8rem);
+      font-weight:600; line-height:1.2; letter-spacing:-0.02em; color:var(--ink);
+      margin-bottom:18px;
+    }
+    .section-sub { font-size:1.05rem; color:var(--ink2); max-width:560px; line-height:1.75; font-weight:300; }
+
+    /* FEATURES */
+    #features { background:var(--bg2); }
+    .features-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:28px; }
+    .feature-card {
+      background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--r); padding:36px 32px;
+      transition:box-shadow .25s,transform .25s,border-color .25s;
+    }
+    .feature-card:hover { box-shadow:0 12px 40px rgba(0,0,0,.08); transform:translateY(-4px); border-color:var(--accent2); }
+    .feat-icon { width:52px; height:52px; border-radius:14px; background:rgba(201,131,42,.12); display:flex; align-items:center; justify-content:center; font-size:1.5rem; margin-bottom:24px; }
+    .feat-title { font-size:1.1rem; font-weight:600; color:var(--ink); margin-bottom:12px; }
+    .feat-body { font-size:.95rem; color:var(--ink2); line-height:1.78; }
+
+    /* HOW IT WORKS */
+    #how { background:var(--surface); }
+    .steps-layout { display:grid; grid-template-columns:1fr 1fr; gap:80px; align-items:center; }
+    .step {
+      display:flex; gap:24px; padding:32px 0;
+      border-bottom:1px solid var(--border); cursor:pointer;
+    }
+    .step:first-child { border-top:1px solid var(--border); }
+    .step-num { font-family:var(--serif); font-size:2rem; font-weight:600; color:var(--border); line-height:1; flex-shrink:0; width:44px; padding-top:4px; transition:color .25s; }
+    .step.active .step-num { color:var(--accent); }
+    .step-title { font-size:1.05rem; font-weight:600; color:var(--ink); margin-bottom:8px; }
+    .step-body { font-size:.95rem; color:var(--ink2); line-height:1.75; max-height:0; overflow:hidden; opacity:0; transition:max-height .4s ease,opacity .3s; }
+    .step.active .step-body { max-height:160px; opacity:1; }
+    .step-visual {
+      background:linear-gradient(135deg,#fff 0%,var(--bg) 100%);
+      border-radius:20px; border:1px solid var(--border);
+      aspect-ratio:4/3; display:flex; align-items:center; justify-content:center;
+      font-size:6rem; box-shadow:0 16px 48px rgba(0,0,0,.07);
+    }
+
+    /* SPECS */
+    #specs { background:var(--bg2); }
+    .specs-layout { display:grid; grid-template-columns:1fr 1fr; gap:64px; align-items:start; }
+    .specs-table { width:100%; border-collapse:collapse; }
+    .specs-table tr { border-bottom:1px solid var(--border); }
+    .specs-table tr:last-child { border-bottom:none; }
+    .specs-table td { padding:16px 0; font-size:.95rem; vertical-align:top; }
+    .specs-table td:first-child { color:var(--ink3); font-weight:500; width:45%; }
+    .specs-table td:last-child { color:var(--ink); font-weight:500; }
+    .specs-aside { background:var(--ink); border-radius:20px; padding:48px 40px; color:#fff; }
+    .specs-aside h3 { font-family:var(--serif); font-size:1.7rem; font-weight:600; margin-bottom:20px; line-height:1.25; }
+    .specs-aside p { font-size:.95rem; color:rgba(255,255,255,.55); line-height:1.78; margin-bottom:32px; font-weight:300; }
+    .compat-logos { display:flex; gap:10px; flex-wrap:wrap; }
+    .compat-pill { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); padding:8px 16px; border-radius:100px; font-size:.85rem; font-weight:500; color:rgba(255,255,255,.7); }
+
+    /* TESTIMONIALS */
+    #testimonials { background:var(--surface); }
+    .testi-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; }
+    .testi-card { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:36px 32px; }
+    .stars { color:var(--accent); font-size:1rem; margin-bottom:18px; letter-spacing:2px; }
+    .testi-quote { font-family:var(--serif); font-size:1.05rem; font-style:italic; line-height:1.72; color:var(--ink); margin-bottom:24px; font-weight:300; }
+    .testi-author { display:flex; align-items:center; gap:14px; }
+    .author-avatar { width:44px; height:44px; border-radius:50%; background:var(--surface); border:2px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+    .author-name { font-size:.95rem; font-weight:600; color:var(--ink); }
+    .author-role { font-size:.82rem; color:var(--ink3); margin-top:2px; }
+
+    /* PRICING */
+    #pricing { background:var(--bg2); }
+    .pricing-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:24px; align-items:start; }
+    .price-card { background:var(--bg); border:1px solid var(--border); border-radius:var(--r); padding:40px 36px; position:relative; transition:box-shadow .25s; }
+    .price-card.featured { background:var(--ink); border-color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.18); }
+    .price-badge { position:absolute; top:-14px; left:50%; transform:translateX(-50%); background:var(--accent); color:#fff; font-size:.72rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; padding:5px 16px; border-radius:100px; }
+    .price-tier { font-size:.82rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; margin-bottom:16px; }
+    .price-card:not(.featured) .price-tier { color:var(--ink3); }
+    .price-card.featured .price-tier { color:rgba(255,255,255,.45); }
+    .price-amt { font-family:var(--serif); font-size:2.8rem; font-weight:600; line-height:1; margin-bottom:6px; }
+    .price-card:not(.featured) .price-amt { color:var(--ink); }
+    .price-card.featured .price-amt { color:#fff; }
+    .price-period { font-size:.88rem; margin-bottom:32px; }
+    .price-card:not(.featured) .price-period { color:var(--ink3); }
+    .price-card.featured .price-period { color:rgba(255,255,255,.4); }
+    .price-divider { border:none; border-top:1px solid var(--border); margin:0 0 28px; }
+    .price-card.featured .price-divider { border-color:rgba(255,255,255,.1); }
+    .price-features { list-style:none; display:flex; flex-direction:column; gap:14px; margin-bottom:36px; }
+    .price-features li { font-size:.95rem; display:flex; align-items:flex-start; gap:12px; }
+    .price-card:not(.featured) .price-features li { color:var(--ink2); }
+    .price-card.featured .price-features li { color:rgba(255,255,255,.72); }
+    .check { color:var(--accent); font-weight:700; flex-shrink:0; }
+    .price-card.featured .check { color:var(--accent2); }
+    .btn-price { width:100%; padding:14px; border-radius:var(--r); font-size:.95rem; font-weight:600; cursor:pointer; transition:background .2s,color .2s,transform .15s; }
+    .btn-po { background:transparent; border:1.5px solid var(--border); color:var(--ink); }
+    .btn-po:hover { border-color:var(--ink); background:var(--ink); color:#fff; }
+    .btn-pf { background:var(--accent); border:none; color:#fff; }
+    .btn-pf:hover { background:#b37220; transform:translateY(-1px); }
+
+    /* CTA BANNER */
+    #cta-section { background:var(--ink); padding:100px 0; text-align:center; }
+    .cta-kicker { display:inline-block; font-size:.72rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--accent2); background:rgba(240,169,74,.15); padding:5px 14px; border-radius:100px; margin-bottom:28px; }
+    .cta-h2 { font-family:var(--serif); font-size:clamp(2rem,4vw,3.2rem); font-weight:600; line-height:1.2; letter-spacing:-0.02em; color:#fff; max-width:680px; margin:0 auto 20px; }
+    .cta-sub { font-size:1.05rem; color:rgba(255,255,255,.48); max-width:480px; margin:0 auto 44px; line-height:1.78; font-weight:300; }
+    .cta-actions { display:flex; gap:16px; justify-content:center; flex-wrap:wrap; margin-bottom:36px; }
+    .btn-cta { font-size:1rem; font-weight:600; padding:16px 40px; border-radius:var(--r); border:none; background:var(--accent); color:#fff; cursor:pointer; transition:background .2s,transform .15s,box-shadow .2s; }
+    .btn-cta:hover { background:#b37220; transform:translateY(-2px); box-shadow:0 8px 28px rgba(201,131,42,.4); }
+    .btn-cta-light { font-size:1rem; font-weight:500; padding:16px 36px; border-radius:var(--r); border:1.5px solid rgba(255,255,255,.18); background:transparent; color:rgba(255,255,255,.72); cursor:pointer; transition:border-color .2s,color .2s; }
+    .btn-cta-light:hover { border-color:rgba(255,255,255,.5); color:#fff; }
+    .cta-footnote { font-size:.82rem; color:rgba(255,255,255,.28); }
+    .cta-footnote span { margin:0 10px; }
+
+    /* FOOTER */
+    footer { background:#0f0e0c; padding:64px 0 40px; border-top:1px solid rgba(255,255,255,.05); }
+    .footer-top { display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:48px; margin-bottom:56px; }
+    .footer-brand-name { font-family:var(--serif); font-size:1.4rem; font-weight:600; color:#fff; margin-bottom:14px; }
+    .footer-brand-name span { color:var(--accent); }
+    .footer-brand-desc { font-size:.9rem; color:rgba(255,255,255,.32); line-height:1.75; max-width:280px; font-weight:300; }
+    .footer-col-title { font-size:.78rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.35); margin-bottom:20px; }
+    .footer-col a { display:block; font-size:.9rem; color:rgba(255,255,255,.52); text-decoration:none; margin-bottom:12px; transition:color .2s; }
+    .footer-col a:hover { color:rgba(255,255,255,.9); }
+    .footer-bottom { border-top:1px solid rgba(255,255,255,.06); padding-top:28px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; }
+    .footer-copy { font-size:.82rem; color:rgba(255,255,255,.22); }
+    .footer-legal { display:flex; gap:24px; }
+    .footer-legal a { font-size:.82rem; color:rgba(255,255,255,.22); text-decoration:none; transition:color .2s; }
+    .footer-legal a:hover { color:rgba(255,255,255,.6); }
+
+    /* TOAST */
+    #toast {
+      position:fixed; bottom:32px; left:50%;
+      transform:translateX(-50%) translateY(80px);
+      background:#fff; color:var(--ink);
+      border:1px solid var(--border); box-shadow:0 8px 32px rgba(0,0,0,.12);
+      padding:16px 28px; border-radius:100px;
+      font-size:.9rem; font-weight:600; z-index:9000;
+      transition:transform .4s cubic-bezier(0.34,1.56,0.64,1),opacity .4s;
+      opacity:0; pointer-events:none; white-space:nowrap;
+    }
+
+    /* RESPONSIVE */
+    @media(max-width:960px){
+      .container{padding:0 28px;}
+      .hero-inner{grid-template-columns:1fr; gap:48px;}
+      .features-grid{grid-template-columns:repeat(2,1fr);}
+      .stats-grid{grid-template-columns:repeat(2,1fr); gap:32px;}
+      .stat-item{border-right:none; border-bottom:1px solid rgba(255,255,255,.1); padding-bottom:24px;}
+      .steps-layout{grid-template-columns:1fr;}
+      .step-visual{display:none;}
+      .specs-layout{grid-template-columns:1fr;}
+      .testi-grid{grid-template-columns:1fr;}
+      .pricing-grid{grid-template-columns:1fr;}
+      .footer-top{grid-template-columns:1fr 1fr; gap:36px;}
+      .nav-links{display:none;}
+    }
+    @media(max-width:600px){
+      html{font-size:16px;}
+      .features-grid{grid-template-columns:1fr;}
+      .footer-top{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="container">
+    <div class="nav-inner">
+      <div class="nav-logo">LU<span>M</span>EX</div>
+      <ul class="nav-links">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How It Works</a></li>
+        <li><a href="#specs">Specs</a></li>
+        <li><a href="#pricing">Pricing</a></li>
+      </ul>
+      <div class="nav-right">
+        <button class="theme-toggle" id="themeToggle" title="Switch day/night mode" onclick="toggleTheme()">
+          <div class="toggle-knob">
+            <span class="toggle-icon-day">☀️</span>
+            <span class="toggle-icon-night">🌙</span>
+          </div>
+        </button>
+        <button class="btn-sm-out">Sign In</button>
+        <button class="btn-sm-fill" onclick="showToast()">Buy Now</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge reveal"><span class="tag">✦ New — LUMEX Pro X1</span></div>
+        <h1 class="hero-h1 reveal d1">Smart lighting that<br><em>thinks for you.</em></h1>
+        <p class="hero-p reveal d2">LUMEX is the world's first AI-powered lighting system that learns your habits, adapts to your environment, and creates the perfect atmosphere — automatically. No apps to fiddle with. No schedules to program. Just light that works.</p>
+        <div class="hero-actions reveal d3">
+          <button class="btn-hero" onclick="document.getElementById('pricing').scrollIntoView({behavior:'smooth'})">Shop Now — from $99</button>
+          <button class="btn-hero-ghost" onclick="document.getElementById('how').scrollIntoView({behavior:'smooth'})">See How It Works →</button>
+        </div>
+        <div class="hero-trust reveal d4">
+          <div class="trust-item"><span class="trust-icon">🚚</span> Free shipping</div>
+          <div class="trust-item"><span class="trust-icon">↩️</span> 60-day returns</div>
+          <div class="trust-item"><span class="trust-icon">🔒</span> 2-year warranty</div>
+          <div class="trust-item"><span class="trust-icon">⭐</span> 4.9 / 5 stars</div>
+        </div>
+      </div>
+      <div class="reveal d2">
+        <div class="hero-visual">
+          <div class="hero-visual-glow"></div>
+          <svg class="bulb-svg" width="160" height="200" viewBox="0 0 160 200" fill="none">
+            <ellipse cx="80" cy="80" rx="60" ry="60" fill="rgba(232,180,80,.14)" stroke="rgba(232,180,80,.28)" stroke-width="1.5"/>
+            <ellipse cx="80" cy="80" rx="40" ry="40" fill="rgba(232,180,80,.18)" stroke="rgba(232,180,80,.4)" stroke-width="1"/>
+            <ellipse cx="80" cy="80" rx="22" ry="22" fill="rgba(255,200,80,.55)"/>
+            <ellipse cx="80" cy="80" rx="10" ry="10" fill="#ffe08a"/>
+            <rect x="66" y="136" width="28" height="8" rx="3" fill="rgba(255,255,255,.22)"/>
+            <rect x="68" y="148" width="24" height="8" rx="3" fill="rgba(255,255,255,.18)"/>
+            <rect x="70" y="160" width="20" height="10" rx="3" fill="rgba(255,255,255,.13)"/>
+          </svg>
+          <div class="hero-pill">
+            <div class="pill-label">Energy Saved</div>
+            <div class="pill-value">↓ 60%</div>
+          </div>
+          <div class="hero-pill2">★ 4.9 Rating</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="stats-bar">
+  <div class="container">
+    <div class="stats-grid">
+      <div class="stat-item reveal"><div class="stat-num">12M+</div><div class="stat-label">Homes using LUMEX worldwide</div></div>
+      <div class="stat-item reveal d1"><div class="stat-num">60%</div><div class="stat-label">Average energy bill reduction</div></div>
+      <div class="stat-item reveal d2"><div class="stat-num">4.9★</div><div class="stat-label">Customer satisfaction score</div></div>
+      <div class="stat-item reveal d3"><div class="stat-num">16M</div><div class="stat-label">Colour combinations available</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag reveal">Features</span>
+      <h2 class="section-h2 reveal d1">Everything you need.<br>Nothing you don't.</h2>
+      <p class="section-sub reveal d2">LUMEX combines machine learning, premium hardware, and seamless integrations into one elegant bulb that fits any home, any socket, any lifestyle.</p>
+    </div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feat-icon">🧠</div>
+        <div class="feat-title">Adaptive AI Scenes</div>
+        <p class="feat-body">LUMEX observes your daily patterns and builds personalised lighting scenes automatically. It dims for movie night, brightens for focused work, and winds down gently at bedtime — without you touching a thing.</p>
+      </div>
+      <div class="feature-card reveal d1">
+        <div class="feat-icon">🎙️</div>
+        <div class="feat-title">Voice & Gesture Control</div>
+        <p class="feat-body">Works natively with Alexa, Google Home, Apple HomeKit, and Samsung SmartThings right out of the box. Or use the built-in gesture sensor to control your lights with a simple hand wave from up to 3 metres away.</p>
+      </div>
+      <div class="feature-card reveal d2">
+        <div class="feat-icon">⚡</div>
+        <div class="feat-title">60% Energy Savings</div>
+        <p class="feat-body">Our quantum-tuned LED technology delivers richer, more natural light using far less power than traditional bulbs. Each LUMEX bulb lasts over 25,000 hours — that's more than 22 years at typical household usage.</p>
+      </div>
+      <div class="feature-card reveal d1">
+        <div class="feat-icon">📺</div>
+        <div class="feat-title">Media Sync Technology</div>
+        <p class="feat-body">Connect LUMEX to your TV, monitor, or music system. It analyses on-screen visuals and audio in real time, dynamically extending colour and intensity into your room's ambient lighting for a truly immersive experience.</p>
+      </div>
+      <div class="feature-card reveal d2">
+        <div class="feat-icon">🛡️</div>
+        <div class="feat-title">Privacy-First, Always</div>
+        <p class="feat-body">All AI processing runs locally on LUMEX's on-device neural chip. Your usage data never leaves your home network. There are no subscription fees for AI features and absolutely no hidden data collection.</p>
+      </div>
+      <div class="feature-card reveal d3">
+        <div class="feat-icon">🎨</div>
+        <div class="feat-title">16 Million Colours</div>
+        <p class="feat-body">From 1,800 K warm candlelight to 6,500 K crisp cool daylight — and every shade in between. Use the free LUMEX Studio app to craft and save unlimited custom scenes, colour palettes, and time-based routines.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag reveal">How It Works</span>
+      <h2 class="section-h2 reveal d1">Up and running<br>in under 5 minutes.</h2>
+      <p class="section-sub reveal d2">LUMEX replaces any standard E27 or B22 bulb. No electrician needed, no hub required, no complicated configuration.</p>
+    </div>
+    <div class="steps-layout">
+      <div id="stepsList">
+        <div class="step active" data-emoji="💡" onclick="setStep(this)">
+          <div class="step-num">01</div>
+          <div class="step-content">
+            <div class="step-title">Screw in the bulb</div>
+            <p class="step-body">LUMEX fits any standard E27 or B22 socket. No adapters, no tools, no wiring. Simply replace your existing bulb and switch on the power — it's that straightforward.</p>
+          </div>
+        </div>
+        <div class="step" data-emoji="📱" onclick="setStep(this)">
+          <div class="step-num">02</div>
+          <div class="step-content">
+            <div class="step-title">Connect to your Wi-Fi</div>
+            <p class="step-body">Open the free LUMEX app on iOS or Android. Your phone detects the bulb automatically via Bluetooth. Tap to connect to your Wi-Fi — the entire process takes under 30 seconds.</p>
+          </div>
+        </div>
+        <div class="step" data-emoji="🤖" onclick="setStep(this)">
+          <div class="step-num">03</div>
+          <div class="step-content">
+            <div class="step-title">Let the AI learn your routine</div>
+            <p class="step-body">For the first seven days LUMEX quietly observes when you're home, what activities you do at different times, and when you go to sleep. After a week it begins automating your scenes intelligently.</p>
+          </div>
+        </div>
+        <div class="step" data-emoji="✨" onclick="setStep(this)">
+          <div class="step-num">04</div>
+          <div class="step-content">
+            <div class="step-title">Enjoy perfect light, every time</div>
+            <p class="step-body">From this point your home lighting adapts continuously — responding to your routine, the time of day, the season, and your current activity. Perfect light, zero effort, every single day.</p>
+          </div>
+        </div>
+      </div>
+      <div class="step-visual reveal d1" id="stepVisual">💡</div>
+    </div>
+  </div>
+</section>
+
+<!-- SPECS -->
+<section id="specs">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag reveal">Specifications</span>
+      <h2 class="section-h2 reveal d1">Built to the highest standard.</h2>
+      <p class="section-sub reveal d2">Every component inside LUMEX is engineered for longevity, performance, and efficiency — from the LED array to the on-device AI chip.</p>
+    </div>
+    <div class="specs-layout">
+      <div class="reveal">
+        <table class="specs-table">
+          <tr><td>Brightness</td><td>800 lm (60W equivalent)</td></tr>
+          <tr><td>Power Consumption</td><td>9W (saves ~51W vs incandescent)</td></tr>
+          <tr><td>Colour Temperature</td><td>1,800 K – 6,500 K, fully tunable</td></tr>
+          <tr><td>Colour Rendering Index</td><td>CRI 95+ (near-perfect colour accuracy)</td></tr>
+          <tr><td>Colour Range</td><td>16 million colours (full RGBW spectrum)</td></tr>
+          <tr><td>Lifespan</td><td>25,000 hrs (~22 yrs at 3 hrs/day)</td></tr>
+          <tr><td>Connectivity</td><td>Wi-Fi 802.11 b/g/n (2.4 GHz), Bluetooth 5.0</td></tr>
+          <tr><td>AI Processor</td><td>On-device neural chip (no cloud required)</td></tr>
+          <tr><td>Gesture Detection</td><td>Up to 3 metres range</td></tr>
+          <tr><td>Fitting</td><td>E27 and B22 (adaptor included)</td></tr>
+          <tr><td>Dimensions</td><td>60 mm × 115 mm</td></tr>
+          <tr><td>Warranty</td><td>2 years (extendable to 5 years)</td></tr>
+        </table>
+      </div>
+      <div class="reveal d1">
+        <div class="specs-aside">
+          <h3>Works with everything you already own.</h3>
+          <p>LUMEX integrates seamlessly with all major smart home platforms. There's no hub, no bridge, and no extra hardware required — just your existing Wi-Fi router and any voice assistant you already use.</p>
+          <div class="compat-logos">
+            <span class="compat-pill">Amazon Alexa</span>
+            <span class="compat-pill">Google Home</span>
+            <span class="compat-pill">Apple HomeKit</span>
+            <span class="compat-pill">Samsung SmartThings</span>
+            <span class="compat-pill">IFTTT</span>
+            <span class="compat-pill">Matter / Thread</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section id="testimonials">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag reveal">Customer Reviews</span>
+      <h2 class="section-h2 reveal d1">Loved by over 12 million homes.</h2>
+      <p class="section-sub reveal d2">Here's what LUMEX customers say after living with the product for a few weeks.</p>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card reveal">
+        <div class="stars">★★★★★</div>
+        <p class="testi-quote">"I was sceptical at first, but within a week LUMEX had completely figured out my routine. I haven't manually adjusted a single light in months. It genuinely just knows."</p>
+        <div class="testi-author">
+          <div class="author-avatar">👩</div>
+          <div><div class="author-name">Sarah K.</div><div class="author-role">Interior Designer, London</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal d1">
+        <div class="stars">★★★★★</div>
+        <p class="testi-quote">"The energy savings are real — my electricity bill dropped noticeably in the first month. And the colour accuracy for my photography studio is absolutely outstanding."</p>
+        <div class="testi-author">
+          <div class="author-avatar">👨</div>
+          <div><div class="author-name">Marcus T.</div><div class="author-role">Photographer, Berlin</div></div>
+        </div>
+      </div>
+      <div class="testi-card reveal d2">
+        <div class="stars">★★★★★</div>
+        <p class="testi-quote">"Setup was genuinely 3 minutes. It connected to HomeKit instantly and the gesture control is like magic. My kids think I've turned the house into Hogwarts."</p>
+        <div class="testi-author">
+          <div class="author-avatar">🧑</div>
+          <div><div class="author-name">Priya M.</div><div class="author-role">Product Manager, Singapore</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="container">
+    <div class="section-header">
+      <span class="tag reveal">Pricing</span>
+      <h2 class="section-h2 reveal d1">Simple, honest pricing.</h2>
+      <p class="section-sub reveal d2">No subscriptions required. All AI features are included free of charge, forever. Choose the pack that suits your home.</p>
+    </div>
+    <div class="pricing-grid">
+      <div class="price-card reveal">
+        <div class="price-tier">Starter</div>
+        <div class="price-amt">$99</div>
+        <div class="price-period">Single bulb · one-time payment</div>
+        <hr class="price-divider"/>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 1 × LUMEX Pro X1 bulb</li>
+          <li><span class="check">✓</span> Full AI scene learning</li>
+          <li><span class="check">✓</span> 16 million colours + tunable white</li>
+          <li><span class="check">✓</span> Voice & gesture control</li>
+          <li><span class="check">✓</span> Free LUMEX app (iOS & Android)</li>
+          <li><span class="check">✓</span> 2-year warranty included</li>
+        </ul>
+        <button class="btn-price btn-po" onclick="showToast()">Add to Cart</button>
+      </div>
+      <div class="price-card featured reveal d1">
+        <div class="price-badge">Most Popular</div>
+        <div class="price-tier">Home Kit</div>
+        <div class="price-amt">$299</div>
+        <div class="price-period">4 bulbs · one-time · save $97</div>
+        <hr class="price-divider"/>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 4 × LUMEX Pro X1 bulbs</li>
+          <li><span class="check">✓</span> Everything in Starter</li>
+          <li><span class="check">✓</span> Multi-room synchronisation</li>
+          <li><span class="check">✓</span> Media Sync (TV & music)</li>
+          <li><span class="check">✓</span> Priority customer support</li>
+          <li><span class="check">✓</span> 3-year extended warranty</li>
+        </ul>
+        <button class="btn-price btn-pf" onclick="showToast()">Buy Home Kit</button>
+      </div>
+      <div class="price-card reveal d2">
+        <div class="price-tier">Whole Home</div>
+        <div class="price-amt">$599</div>
+        <div class="price-period">10 bulbs · one-time · save $391</div>
+        <hr class="price-divider"/>
+        <ul class="price-features">
+          <li><span class="check">✓</span> 10 × LUMEX Pro X1 bulbs</li>
+          <li><span class="check">✓</span> Everything in Home Kit</li>
+          <li><span class="check">✓</span> Whole-home AI coordination</li>
+          <li><span class="check">✓</span> Circadian rhythm scheduling</li>
+          <li><span class="check">✓</span> Dedicated onboarding call</li>
+          <li><span class="check">✓</span> 5-year extended warranty</li>
+        </ul>
+        <button class="btn-price btn-po" onclick="showToast()">Add to Cart</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<section id="cta-section">
+  <div class="container">
+    <span class="cta-kicker reveal">Free Shipping This Week Only</span>
+    <h2 class="cta-h2 reveal d1">Ready to transform the way you experience light?</h2>
+    <p class="cta-sub reveal d2">Join 12 million households worldwide. Free shipping on every order, 60-day no-hassle returns, and your satisfaction is fully guaranteed.</p>
+    <div class="cta-actions reveal d3">
+      <button class="btn-cta" onclick="showToast()">Order Your LUMEX Today</button>
+      <button class="btn-cta-light" onclick="document.getElementById('features').scrollIntoView({behavior:'smooth'})">Learn More First</button>
+    </div>
+    <p class="cta-footnote reveal d4">
+      <span>Free worldwide shipping</span>·<span>60-day returns</span>·<span>2-year warranty</span>·<span>No subscriptions, ever</span>
+    </p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand-name">LU<span>M</span>EX</div>
+        <p class="footer-brand-desc">Smart lighting powered by AI. Designed to make every room feel exactly as it should — without any effort on your part.</p>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Product</div>
+        <a href="#">Features</a><a href="#">How It Works</a><a href="#">Specifications</a><a href="#">Pricing</a><a href="#">Download App</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Company</div>
+        <a href="#">About Us</a><a href="#">Blog</a><a href="#">Careers</a><a href="#">Press</a><a href="#">Partners</a>
+      </div>
+      <div class="footer-col">
+        <div class="footer-col-title">Support</div>
+        <a href="#">Help Centre</a><a href="#">Contact Us</a><a href="#">Warranty</a><a href="#">Returns</a><a href="#">Community</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p class="footer-copy">© 2026 LUMEX Technologies, Inc. All rights reserved.</p>
+      <div class="footer-legal">
+        <a href="#">Privacy Policy</a><a href="#">Terms of Service</a><a href="#">Cookie Settings</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div id="toast">🎉 Added to cart! Redirecting to checkout…</div>
+
+<script>
+  /* Theme toggle */
+  function toggleTheme() {
+    document.documentElement.classList.toggle('night');
+    localStorage.setItem('lumex-theme', document.documentElement.classList.contains('night') ? 'night' : 'day');
+  }
+  /* Restore saved preference */
+  if (localStorage.getItem('lumex-theme') === 'night') {
+    document.documentElement.classList.add('night');
+  }
+
+  /* Scroll reveal */
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+
+  /* Toast */
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.style.transform = 'translateX(-50%) translateY(0)';
+    t.style.opacity = '1';
+    setTimeout(() => {
+      t.style.transform = 'translateX(-50%) translateY(80px)';
+      t.style.opacity = '0';
+    }, 3000);
+  }
+
+  /* Step accordion */
+  const stepVisual = document.getElementById('stepVisual');
+  function setStep(el) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    stepVisual.textContent = el.dataset.emoji;
+  }
+</script>
+</body>
+</html>
